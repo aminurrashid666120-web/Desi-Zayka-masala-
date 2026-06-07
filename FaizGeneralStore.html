@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Faiz General Store - गैयारी, अररिया</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Noto Sans Devanagari', Arial, sans-serif;
+    background: linear-gradient(135deg, #fff8f0, #fff3e0);
+    min-height: 100vh;
+    color: #1a1a1a;
+  }
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, #e65100, #f57c00);
+    padding: 14px 16px;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 4px 20px rgba(230,81,0,0.3);
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .store-name { color: #fff; font-size: 20px; font-weight: 700; }
+  .store-addr { color: #ffe0b2; font-size: 12px; margin-top: 2px; }
+  .cart-btn {
+    background: rgba(255,255,255,0.2);
+    border: 2px solid rgba(255,255,255,0.4);
+    border-radius: 14px; padding: 8px 14px;
+    color: #fff; font-weight: 700; font-size: 15px;
+    cursor: pointer; display: flex; align-items: center; gap: 6px;
+  }
+  .cart-badge {
+    background: #ff1744; border-radius: 10px;
+    padding: 1px 7px; font-size: 12px; font-weight: 800;
+  }
+  .search-box {
+    position: relative;
+  }
+  .search-icon {
+    position: absolute; left: 11px; top: 50%;
+    transform: translateY(-50%); font-size: 15px;
+  }
+  .search-input {
+    width: 100%; padding: 9px 12px 9px 34px;
+    border-radius: 12px; border: none;
+    background: rgba(255,255,255,0.95);
+    font-size: 14px; outline: none;
+    font-family: inherit;
+  }
+  /* CATEGORIES */
+  .cat-wrap {
+    overflow-x: auto; padding: 14px 14px 4px;
+    scrollbar-width: none;
+  }
+  .cat-wrap::-webkit-scrollbar { display: none; }
+  .cat-row { display: flex; gap: 8px; width: max-content; }
+  .cat-btn {
+    padding: 7px 14px; border-radius: 20px; border: 2px solid #ddd;
+    background: #fff; color: #555; font-weight: 600; font-size: 13px;
+    cursor: pointer; white-space: nowrap; font-family: inherit;
+    transition: all 0.15s;
+  }
+  .cat-btn.active {
+    background: #e65100; border-color: #e65100; color: #fff;
+  }
+  /* PRODUCT GRID */
+  .products-wrap { padding: 10px 14px 110px; }
+  .count-txt { color: #888; font-size: 13px; margin-bottom: 10px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+    gap: 10px;
+  }
+  .card {
+    background: #fff; border-radius: 14px; padding: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+    border: 2px solid transparent; position: relative;
+    transition: border 0.15s;
+  }
+  .card.in-cart { border-color: #f57c00; }
+  .badge {
+    position: absolute; top: 8px; right: 8px;
+    background: #e65100; color: #fff;
+    font-size: 10px; font-weight: 700;
+    padding: 2px 6px; border-radius: 8px;
+  }
+  .card-emoji { font-size: 34px; text-align: center; margin-bottom: 7px; }
+  .card-name { font-weight: 600; font-size: 13px; margin-bottom: 3px; line-height: 1.3; }
+  .card-price { color: #f57c00; font-weight: 700; font-size: 15px; margin-bottom: 9px; }
+  .card-price span { color: #999; font-weight: 400; font-size: 11px; }
+  .add-btn {
+    width: 100%; padding: 7px 0;
+    background: linear-gradient(135deg, #e65100, #f57c00);
+    color: #fff; border: none; border-radius: 10px;
+    font-weight: 700; font-size: 13px; cursor: pointer;
+    font-family: inherit;
+  }
+  .qty-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  .qty-btn-minus {
+    flex: 1; padding: 6px 0; background: #fff3e0;
+    border: 1px solid #f57c00; border-radius: 8px;
+    color: #e65100; font-weight: 800; font-size: 18px; cursor: pointer;
+  }
+  .qty-btn-plus {
+    flex: 1; padding: 6px 0;
+    background: linear-gradient(135deg, #e65100, #f57c00);
+    border: none; border-radius: 8px;
+    color: #fff; font-weight: 800; font-size: 18px; cursor: pointer;
+  }
+  .qty-num { font-weight: 800; font-size: 16px; min-width: 22px; text-align: center; color: #e65100; }
+  /* FLOATING CART BUTTON */
+  .float-cart {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    z-index: 150; width: calc(100% - 28px); max-width: 560px;
+    display: none;
+  }
+  .float-cart.visible { display: block; }
+  .float-cart-btn {
+    width: 100%; padding: 15px 20px;
+    background: linear-gradient(135deg, #e65100, #f57c00);
+    color: #fff; border: none; border-radius: 16px;
+    font-weight: 800; font-size: 16px; cursor: pointer;
+    display: flex; justify-content: space-between; align-items: center;
+    box-shadow: 0 6px 24px rgba(230,81,0,0.45);
+    font-family: inherit;
+  }
+  /* CART MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.5);
+    display: none; align-items: flex-end;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: #fff; width: 100%; max-width: 600px;
+    margin: 0 auto; border-radius: 24px 24px 0 0;
+    padding: 20px; max-height: 82vh; overflow-y: auto;
+  }
+  .modal-head {
+    display: flex; justify-content: space-between;
+    align-items: center; margin-bottom: 18px;
+  }
+  .modal-title { font-size: 19px; font-weight: 700; color: #e65100; }
+  .close-btn {
+    background: #f5f5f5; border: none; border-radius: 20px;
+    width: 34px; height: 34px; font-size: 17px; cursor: pointer;
+  }
+  .empty-cart { text-align: center; padding: 40px 0; color: #888; }
+  .empty-cart .empty-icon { font-size: 48px; margin-bottom: 10px; }
+  .cart-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 0; border-bottom: 1px solid #f0f0f0;
+  }
+  .ci-emoji { font-size: 26px; }
+  .ci-info { flex: 1; }
+  .ci-name { font-weight: 600; font-size: 14px; }
+  .ci-price { color: #f57c00; font-size: 12px; }
+  .ci-controls { display: flex; align-items: center; gap: 7px; }
+  .ci-minus, .ci-plus {
+    width: 30px; height: 30px; border-radius: 50%;
+    font-size: 17px; cursor: pointer; font-weight: 700; border: none;
+  }
+  .ci-minus { background: #ffecb3; color: #e65100; }
+  .ci-plus { background: #e65100; color: #fff; }
+  .ci-qty { font-weight: 700; min-width: 18px; text-align: center; }
+  .ci-total { font-weight: 700; min-width: 55px; text-align: right; }
+  .cart-footer {
+    background: linear-gradient(135deg, #e65100, #f57c00);
+    border-radius: 14px; padding: 14px 18px; margin-top: 16px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .cf-label { color: #ffe0b2; font-size: 12px; }
+  .cf-total { color: #fff; font-size: 21px; font-weight: 800; }
+  .order-btn {
+    background: #fff; color: #e65100; border: none;
+    border-radius: 12px; padding: 11px 20px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+    font-family: inherit;
+  }
+  /* WHATSAPP ORDER */
+  .wa-btn {
+    background: #25d366; color: #fff; border: none;
+    border-radius: 12px; padding: 11px 20px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+    font-family: inherit; margin-top: 10px; width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  /* CUSTOMER FORM */
+  .cust-form {
+    background: #fff8f0; border-radius: 14px;
+    padding: 14px; margin-bottom: 14px;
+    border: 1.5px solid #ffe0b2;
+  }
+  .cust-form-title { font-weight: 700; font-size: 15px; color: #e65100; margin-bottom: 10px; }
+  .cust-input {
+    width: 100%; padding: 10px 12px; border-radius: 10px;
+    border: 1.5px solid #ddd; font-size: 14px;
+    font-family: inherit; margin-bottom: 8px; outline: none;
+    box-sizing: border-box;
+  }
+  .cust-input:focus { border-color: #f57c00; }
+  .loc-btn {
+    width: 100%; padding: 10px; border-radius: 10px;
+    border: 1.5px solid #4caf50; background: #f1f8e9;
+    color: #2e7d32; font-weight: 700; font-size: 13px;
+    cursor: pointer; font-family: inherit;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .loc-btn.got { background: #e8f5e9; border-color: #66bb6a; color: #1b5e20; }
+  .loc-status { font-size: 12px; color: #555; margin-top: 6px; text-align: center; min-height: 16px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="store-name">🏪 Faiz General Store</div>
+      <div class="store-addr">📍 गैयारी, अररिया • ताज़ा सामान • सही दाम</div>
+    </div>
+    <button class="cart-btn" onclick="toggleCart()">
+      🛒 <span class="cart-badge" id="cartBadge" style="display:none">0</span> टोकरी
+    </button>
+  </div>
+  <div class="search-box">
+    <span class="search-icon">🔍</span>
+    <input class="search-input" id="searchInput" placeholder="सामान खोजें... (आलू, दाल, बल्ब...)" oninput="renderProducts()" />
+  </div>
+</div>
+
+<!-- CATEGORIES -->
+<div class="cat-wrap">
+  <div class="cat-row" id="catRow"></div>
+</div>
+
+<!-- PRODUCTS -->
+<div class="products-wrap">
+  <div class="count-txt" id="countTxt"></div>
+  <div class="grid" id="productGrid"></div>
+</div>
+
+<!-- FLOATING CART BUTTON -->
+<div class="float-cart" id="floatCart">
+  <button class="float-cart-btn" onclick="toggleCart()">
+    <span id="floatLeft">🛒 0 सामान टोकरी में</span>
+    <span id="floatRight">₹0 →</span>
+  </button>
+</div>
+
+<!-- CART MODAL -->
+<div class="modal-overlay" id="cartModal" onclick="closeCartOutside(event)">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span class="modal-title">🛒 आपकी टोकरी</span>
+      <button class="close-btn" onclick="toggleCart()">✕</button>
+    </div>
+    <div id="cartBody"></div>
+  </div>
+</div>
+
+<script>
+const categories = [
+  { id: "all",           name: "सभी सामान",     emoji: "🛒" },
+  { id: "sabzi",         name: "सब्जी अनाज",    emoji: "🥔" },
+  { id: "dal",           name: "दाल",            emoji: "🫘" },
+  { id: "tel-masala",    name: "तेल मसाला",      emoji: "🫙" },
+  { id: "saaf-safai",    name: "साफ-सफाई",       emoji: "🧼" },
+  { id: "biscuit-snacks",name: "बिस्किट नाश्ता", emoji: "🍪" },
+  { id: "pani-drink",    name: "पानी कोल्डड्रिंक",emoji: "🥤" },
+  { id: "bijli",         name: "बिजली सामान",    emoji: "💡" },
+];
+
+const products = [
+  // Sabzi Anaaj
+  { id:1,  name:"आलू",                   price:22,   unit:"kg",    cat:"sabzi",         emoji:"🥔" },
+  { id:2,  name:"प्याज",                  price:40,   unit:"kg",    cat:"sabzi",         emoji:"🧅" },
+  { id:3,  name:"टमाटर",                  price:55,   unit:"kg",    cat:"sabzi",         emoji:"🍅" },
+  { id:4,  name:"लहसुन",                  price:100,  unit:"kg",    cat:"sabzi",         emoji:"🧄" },
+  { id:5,  name:"अदरक",                   price:80,   unit:"kg",    cat:"sabzi",         emoji:"🫚" },
+  { id:6,  name:"चावल (बासमती)",           price:70,   unit:"kg",    cat:"sabzi",         emoji:"🍚" },
+  { id:7,  name:"गेहूं का आटा (1kg)",      price:45,   unit:"kg",    cat:"sabzi",         emoji:"🌾" },
+  { id:8,  name:"चीनी (1kg)",              price:50,   unit:"kg",    cat:"sabzi",         emoji:"🍬" },
+  { id:9,  name:"नमक (1kg)",               price:25,   unit:"kg",    cat:"sabzi",         emoji:"🧂" },
+  // Dal
+  { id:10, name:"मसूर दाल",               price:95,   unit:"kg",    cat:"dal",           emoji:"🫘" },
+  { id:11, name:"चना दाल",                price:100,  unit:"kg",    cat:"dal",           emoji:"🫘" },
+  { id:12, name:"मूंग दाल",               price:120,  unit:"kg",    cat:"dal",           emoji:"🫘" },
+  { id:13, name:"उड़द दाल",               price:110,  unit:"kg",    cat:"dal",           emoji:"🫘" },
+  { id:14, name:"अरहर दाल",               price:100,  unit:"kg",    cat:"dal",           emoji:"🫘" },
+  { id:15, name:"राजमा",                  price:130,  unit:"kg",    cat:"dal",           emoji:"🫘" },
+  { id:16, name:"छोले (काबुली चना)",       price:90,   unit:"kg",    cat:"dal",           emoji:"🫘" },
+  // Tel Masala
+  { id:17, name:"सरसों का तेल (1L)",       price:175,  unit:"L",     cat:"tel-masala",    emoji:"🫙" },
+  { id:18, name:"रिफाइंड तेल (1L)",        price:145,  unit:"L",     cat:"tel-masala",    emoji:"🫙" },
+  { id:19, name:"हल्दी पाउडर (100g)",      price:30,   unit:"100g",  cat:"tel-masala",    emoji:"🟡" },
+  { id:20, name:"लाल मिर्च पाउडर (100g)", price:45,   unit:"100g",  cat:"tel-masala",    emoji:"🌶️" },
+  { id:21, name:"धनिया पाउडर (100g)",     price:30,   unit:"100g",  cat:"tel-masala",    emoji:"🌿" },
+  { id:22, name:"गरम मसाला (100g)",        price:30,   unit:"100g",  cat:"tel-masala",    emoji:"🫙" },
+  { id:23, name:"जीरा (100g)",             price:35,   unit:"100g",  cat:"tel-masala",    emoji:"🫙" },
+  { id:24, name:"सिरका",                   price:30,   unit:"bottle",cat:"tel-masala",    emoji:"🍶" },
+  { id:59, name:"चाय पत्ती (250g)",        price:130,  unit:"250g",  cat:"tel-masala",    emoji:"🍵" },
+  // Saaf Safai
+  { id:25, name:"लाइफबॉय साबुन",          price:10,   unit:"pcs",   cat:"saaf-safai",    emoji:"🧼" },
+  { id:26, name:"डिटॉल साबुन",            price:50,   unit:"pcs",   cat:"saaf-safai",    emoji:"🧼" },
+  { id:27, name:"Excel वाशिंग पाउडर",     price:10,   unit:"pcs",   cat:"saaf-safai",    emoji:"🧺" },
+  { id:70, name:"वाशिंग पाउडर (1kg)",     price:120,  unit:"kg",    cat:"saaf-safai",    emoji:"🧺" },
+  { id:60, name:"शैम्पू सैशे",            price:2,    unit:"pcs",   cat:"saaf-safai",    emoji:"🧴" },
+  { id:28, name:"हेड & शोल्डर शैम्पू",   price:199,  unit:"bottle",cat:"saaf-safai",    emoji:"🧴" },
+  { id:29, name:"Pantene शैम्पू",         price:185,  unit:"bottle",cat:"saaf-safai",    emoji:"🧴" },
+  { id:30, name:"टूथपेस्ट (Colgate)",     price:75,   unit:"tube",  cat:"saaf-safai",    emoji:"🪥" },
+  { id:31, name:"फिनाइल",                 price:45,   unit:"bottle",cat:"saaf-safai",    emoji:"🧹" },
+  { id:32, name:"विम बार",                price:25,   unit:"pcs",   cat:"saaf-safai",    emoji:"🧽" },
+  // Biscuit Snacks
+  { id:33, name:"पारले-जी बिस्किट",       price:5,    unit:"pcs",   cat:"biscuit-snacks",emoji:"🍪" },
+  { id:34, name:"पारले-जी बिस्किट (बड़ा)",price:10,   unit:"pcs",   cat:"biscuit-snacks",emoji:"🍪" },
+  { id:35, name:"Good Day बिस्किट",       price:30,   unit:"pcs",   cat:"biscuit-snacks",emoji:"🍪" },
+  { id:36, name:"Bourbon बिस्किट",        price:30,   unit:"pcs",   cat:"biscuit-snacks",emoji:"🍫" },
+  { id:37, name:"Maggi नूडल्स",           price:15,   unit:"pcs",   cat:"biscuit-snacks",emoji:"🍜" },
+  { id:38, name:"Lay's चिप्स",            price:20,   unit:"pcs",   cat:"biscuit-snacks",emoji:"🥔" },
+  { id:39, name:"Kurkure",                price:5,    unit:"pcs",   cat:"biscuit-snacks",emoji:"🌽" },
+  { id:40, name:"चॉकलेट (Dairy Milk)",    price:20,   unit:"pcs",   cat:"biscuit-snacks",emoji:"🍫" },
+  { id:71, name:"बंसल पट्टी",             price:5,    unit:"pcs",   cat:"biscuit-snacks",emoji:"🍬" },
+  { id:72, name:"बंसल पट्टी (बड़ी)",      price:10,   unit:"pcs",   cat:"biscuit-snacks",emoji:"🍬" },
+  { id:73, name:"मधु (Madhu)",            price:6,    unit:"pcs",   cat:"biscuit-snacks",emoji:"🍫" },
+  { id:74, name:"Rajniwas Share",         price:6,    unit:"pcs",   cat:"biscuit-snacks",emoji:"🟤" },
+  { id:75, name:"Rajniwas Share (बड़ा)", price:12,   unit:"pcs",   cat:"biscuit-snacks",emoji:"🟤" },
+  { id:76, name:"राजनिगंधा",             price:28,   unit:"pcs",   cat:"biscuit-snacks",emoji:"🌿" },
+  // Pani Colddrink
+  { id:41, name:"पीने का पानी (1L)",      price:20,   unit:"bottle",cat:"pani-drink",    emoji:"💧" },
+  { id:42, name:"पीने का पानी (5L)",      price:50,   unit:"bottle",cat:"pani-drink",    emoji:"🪣" },
+  { id:43, name:"Coca Cola (250ml)",      price:20,   unit:"bottle",cat:"pani-drink",    emoji:"🥤" },
+  { id:61, name:"Coca Cola (750ml)",      price:50,   unit:"bottle",cat:"pani-drink",    emoji:"🥤" },
+  { id:62, name:"Coca Cola (2L)",         price:105,  unit:"bottle",cat:"pani-drink",    emoji:"🥤" },
+  { id:44, name:"Pepsi (250ml)",          price:20,   unit:"bottle",cat:"pani-drink",    emoji:"🥤" },
+  { id:63, name:"Pepsi (750ml)",          price:50,   unit:"bottle",cat:"pani-drink",    emoji:"🥤" },
+  { id:64, name:"Pepsi (2L)",             price:105,  unit:"bottle",cat:"pani-drink",    emoji:"🥤" },
+  { id:45, name:"Limca (250ml)",          price:20,   unit:"bottle",cat:"pani-drink",    emoji:"🍋" },
+  { id:46, name:"Sprite (250ml)",         price:20,   unit:"bottle",cat:"pani-drink",    emoji:"🍶" },
+  { id:47, name:"Thums Up (250ml)",       price:20,   unit:"bottle",cat:"pani-drink",    emoji:"👍" },
+  { id:48, name:"Frooti (200ml)",         price:20,   unit:"pcs",   cat:"pani-drink",    emoji:"🥭" },
+  { id:49, name:"Maaza (250ml)",          price:25,   unit:"pcs",   cat:"pani-drink",    emoji:"🥭" },
+  // Bijli Saman
+  { id:50, name:"LED बल्ब 9W",            price:90,   unit:"pcs",   cat:"bijli",         emoji:"💡" },
+  { id:51, name:"LED बल्ब 12W",           price:140,  unit:"pcs",   cat:"bijli",         emoji:"💡" },
+  { id:52, name:"ट्यूब लाइट (20W)",       price:180,  unit:"pcs",   cat:"bijli",         emoji:"🔦" },
+  { id:55, name:"होल्डर (बल्ब)",          price:28,   unit:"pcs",   cat:"bijli",         emoji:"🔩" },
+  { id:65, name:"स्विच",                  price:50,   unit:"pcs",   cat:"bijli",         emoji:"🔌" },
+  { id:66, name:"सॉकेट",                  price:65,   unit:"pcs",   cat:"bijli",         emoji:"🔌" },
+  { id:67, name:"एक्सटेंशन बोर्ड",        price:325,  unit:"pcs",   cat:"bijli",         emoji:"🔌" },
+  { id:53, name:"बिजली तार 1sq mm (90m)", price:1500, unit:"coil",  cat:"bijli",         emoji:"🪢" },
+  { id:56, name:"टेप (बिजली)",            price:20,   unit:"roll",  cat:"bijli",         emoji:"🔧" },
+  { id:57, name:"AA बैटरी (2 pcs)",       price:40,   unit:"pair",  cat:"bijli",         emoji:"🔋" },
+  { id:68, name:"AAA बैटरी (2 pcs)",      price:40,   unit:"pair",  cat:"bijli",         emoji:"🔋" },
+  { id:69, name:"रिचार्जेबल बैटरी",       price:200,  unit:"pcs",   cat:"bijli",         emoji:"🔋" },
+  { id:58, name:"टॉर्च",                  price:150,  unit:"pcs",   cat:"bijli",         emoji:"🔦" },
+];
+
+let cart = {};
+let activeCat = "all";
+
+// Render categories
+function renderCategories() {
+  const row = document.getElementById("catRow");
+  row.innerHTML = categories.map(c => `
+    <button class="cat-btn ${activeCat === c.id ? 'active' : ''}"
+      onclick="setCategory('${c.id}')">
+      ${c.emoji} ${c.name}
+    </button>
+  `).join("");
+}
+
+function setCategory(id) {
+  activeCat = id;
+  renderCategories();
+  renderProducts();
+}
+
+// Render products
+function renderProducts() {
+  const search = document.getElementById("searchInput").value.toLowerCase();
+  const filtered = products.filter(p =>
+    (activeCat === "all" || p.cat === activeCat) &&
+    p.name.toLowerCase().includes(search)
+  );
+  document.getElementById("countTxt").textContent = filtered.length + " सामान मिले";
+  const grid = document.getElementById("productGrid");
+  grid.innerHTML = filtered.map(p => {
+    const qty = cart[p.id] || 0;
+    return `
+    <div class="card ${qty > 0 ? 'in-cart' : ''}" id="card-${p.id}">
+      ${p.price <= 10 ? `<div class="badge">₹${p.price}</div>` : ""}
+      <div class="card-emoji">${p.emoji}</div>
+      <div class="card-name">${p.name}</div>
+      <div class="card-price">₹${p.price}<span>/${p.unit}</span></div>
+      ${qty === 0
+        ? `<button class="add-btn" onclick="addToCart(${p.id})">+ जोड़ें</button>`
+        : `<div class="qty-row">
+            <button class="qty-btn-minus" onclick="removeFromCart(${p.id})">−</button>
+            <span class="qty-num">${qty}</span>
+            <button class="qty-btn-plus" onclick="addToCart(${p.id})">+</button>
+          </div>`
+      }
+    </div>`;
+  }).join("");
+}
+
+function addToCart(id) {
+  cart[id] = (cart[id] || 0) + 1;
+  updateCartUI();
+  renderProducts();
+}
+
+function removeFromCart(id) {
+  if (!cart[id]) return;
+  cart[id]--;
+  if (cart[id] === 0) delete cart[id];
+  updateCartUI();
+  renderProducts();
+}
+
+function updateCartUI() {
+  const items = Object.keys(cart);
+  const count = items.reduce((s, id) => s + cart[id], 0);
+  const total = items.reduce((s, id) => {
+    const p = products.find(x => x.id === Number(id));
+    return s + p.price * cart[id];
+  }, 0);
+
+  // Badge
+  const badge = document.getElementById("cartBadge");
+  if (count > 0) { badge.style.display = "inline"; badge.textContent = count; }
+  else { badge.style.display = "none"; }
+
+  // Float button
+  const floatCart = document.getElementById("floatCart");
+  if (count > 0) {
+    floatCart.classList.add("visible");
+    document.getElementById("floatLeft").textContent = "🛒 " + count + " सामान टोकरी में";
+    document.getElementById("floatRight").textContent = "₹" + total + " →";
+  } else {
+    floatCart.classList.remove("visible");
+  }
+}
+
+function toggleCart() {
+  const modal = document.getElementById("cartModal");
+  const isOpen = modal.classList.contains("open");
+  if (isOpen) { modal.classList.remove("open"); }
+  else { renderCart(); modal.classList.add("open"); }
+}
+
+function closeCartOutside(e) {
+  if (e.target === document.getElementById("cartModal")) toggleCart();
+}
+
+let customerLat = null, customerLng = null;
+
+function renderCart() {
+  const items = Object.keys(cart).map(id => {
+    const p = products.find(x => x.id === Number(id));
+    return { ...p, qty: cart[id] };
+  });
+  const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+  const count = items.reduce((s, i) => s + i.qty, 0);
+  const body = document.getElementById("cartBody");
+
+  if (items.length === 0) {
+    body.innerHTML = `<div class="empty-cart">
+      <div class="empty-icon">🛒</div>
+      <div style="font-size:17px;font-weight:600">टोकरी खाली है</div>
+      <div style="font-size:13px;margin-top:6px;color:#aaa">कुछ सामान जोड़ें!</div>
+    </div>`;
+    return;
+  }
+
+  body.innerHTML = items.map(i => `
+    <div class="cart-item">
+      <span class="ci-emoji">${i.emoji}</span>
+      <div class="ci-info">
+        <div class="ci-name">${i.name}</div>
+        <div class="ci-price">₹${i.price}/${i.unit}</div>
+      </div>
+      <div class="ci-controls">
+        <button class="ci-minus" onclick="cartChange(${i.id},-1)">−</button>
+        <span class="ci-qty">${i.qty}</span>
+        <button class="ci-plus" onclick="cartChange(${i.id},1)">+</button>
+      </div>
+      <div class="ci-total">₹${i.price * i.qty}</div>
+    </div>
+  `).join("") + `
+    <div class="cart-footer">
+      <div>
+        <div class="cf-label">कुल ${count} सामान</div>
+        <div class="cf-total">₹${total}</div>
+      </div>
+    </div>
+
+    <!-- CUSTOMER DETAILS FORM -->
+    <div class="cust-form" style="margin-top:14px">
+      <div class="cust-form-title">👤 डिलीवरी के लिए जानकारी दें</div>
+      <input class="cust-input" id="custName" placeholder="आपका नाम लिखें (जरूरी)" />
+      <input class="cust-input" id="custPhone" placeholder="मोबाइल नंबर (optional)" type="tel" />
+      <input class="cust-input" id="custAddress" placeholder="घर का पता / गली / मोहल्ला (optional)" />
+      <button class="loc-btn ${customerLat ? 'got' : ''}" id="locBtn" onclick="getLocation()">
+        📍 ${customerLat ? '✅ Location मिल गई — दोबारा लें' : 'अपनी Live Location दें (GPS)'}
+      </button>
+      <div class="loc-status" id="locStatus">
+        ${customerLat ? '✅ GPS Location: ' + customerLat.toFixed(5) + ', ' + customerLng.toFixed(5) : 'Location से हम आपके घर तक पहुंचेंगे'}
+      </div>
+    </div>
+
+    <button class="wa-btn" onclick="sendWhatsApp(${total}, ${count})">
+      📱 WhatsApp पर ऑर्डर भेजें
+    </button>
+  `;
+}
+
+function getLocation() {
+  const btn = document.getElementById("locBtn");
+  const status = document.getElementById("locStatus");
+  if (!navigator.geolocation) {
+    status.textContent = "❌ आपके फोन में GPS नहीं है";
+    return;
+  }
+  btn.textContent = "⏳ Location ढूंढ रहे हैं...";
+  status.textContent = "कृपया Allow करें...";
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      customerLat = pos.coords.latitude;
+      customerLng = pos.coords.longitude;
+      btn.className = "loc-btn got";
+      btn.innerHTML = "📍 ✅ Location मिल गई — दोबारा लें";
+      status.innerHTML = `✅ <b>GPS मिली!</b> (${customerLat.toFixed(5)}, ${customerLng.toFixed(5)})`;
+    },
+    (err) => {
+      btn.innerHTML = "📍 फिर से Try करें";
+      if (err.code === 1) status.textContent = "❌ Location Allow नहीं किया — Settings में जाकर Allow करें";
+      else status.textContent = "❌ Location नहीं मिली, फिर कोशिश करें";
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+}
+
+function sendWhatsApp(total, count) {
+  const name = (document.getElementById("custName")?.value || "").trim();
+  const phone = (document.getElementById("custPhone")?.value || "").trim();
+  const address = (document.getElementById("custAddress")?.value || "").trim();
+
+  if (!name) {
+    alert("❗ कृपया पहले अपना नाम लिखें!");
+    document.getElementById("custName").focus();
+    return;
+  }
+
+  const items = Object.keys(cart).map(id => {
+    const p = products.find(x => x.id === Number(id));
+    return `• ${p.name} x${cart[id]} = ₹${p.price * cart[id]}`;
+  });
+
+  let locLine = "";
+  if (customerLat) {
+    locLine = `\n📍 *Live Location:*\nhttps://maps.google.com/?q=${customerLat},${customerLng}`;
+  } else {
+    locLine = "\n📍 Location: नहीं दी";
+  }
+
+  const msg =
+    `🏪 *Faiz General Store - गैयारी, अररिया*\n` +
+    `━━━━━━━━━━━━━━━\n` +
+    `👤 *नाम:* ${name}\n` +
+    (phone ? `📞 *मोबाइल:* ${phone}\n` : "") +
+    (address ? `🏠 *पता:* ${address}\n` : "") +
+    locLine +
+    `\n━━━━━━━━━━━━━━━\n` +
+    `🛒 *ऑर्डर (${count} सामान):*\n` +
+    items.join("\n") +
+    `\n━━━━━━━━━━━━━━━\n` +
+    `💰 *कुल: ₹${total}*\n` +
+    `\nशुक्रिया! 🙏`;
+
+  // Aapka WhatsApp number — yahan apna number daalen
+  const yourNumber = "919661666120";
+  window.open("https://wa.me/" + yourNumber + "?text=" + encodeURIComponent(msg), "_blank");
+}
+
+function cartChange(id, delta) {
+  cart[id] = (cart[id] || 0) + delta;
+  if (cart[id] <= 0) delete cart[id];
+  updateCartUI();
+  renderCart();
+  renderProducts();
+}
+
+function placeOrder() {
+  const items = Object.keys(cart).map(id => {
+    const p = products.find(x => x.id === Number(id));
+    return `${p.name} x${cart[id]}`;
+  });
+  alert("✅ ऑर्डर लिया गया!\n\n" + items.join("\n") + "\n\nशुक्रिया! 🙏");
+  cart = {};
+  updateCartUI();
+  toggleCart();
+  renderProducts();
+}
+
+// Init
+renderCategories();
+renderProducts();
+</script>
+</body>
+</html>
